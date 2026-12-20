@@ -68,6 +68,10 @@
   <input type="text" id="search" placeholder="搜尋品牌、產品、色號...">
   <ul id="list"></ul>
 
+  <h2>匯入清單</h2>
+  <textarea id="importText" rows="4" placeholder="把 baby 給你的清單貼在這裡" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #bcd6f5;border-radius:10px;font-size:14px;"></textarea>
+  <button id="importBtn" style="width:100%;margin-top:8px;">匯入</button>
+
   <script>
     const categories = {
       '化妝品': ['唇彩','眼影','腮紅','粉底','遮瑕','眉毛','睫毛','刷具','工具','其他'],
@@ -165,6 +169,21 @@
     });
 
     searchInput.addEventListener('input', render);
+
+    document.getElementById('importBtn').addEventListener('click', function() {
+      try {
+        const data = JSON.parse(document.getElementById('importText').value);
+        if (!Array.isArray(data)) throw new Error('格式不對');
+        items = items.concat(data);
+        save();
+        render();
+        document.getElementById('importText').value = '';
+        alert('匯入成功，共加入 ' + data.length + ' 件');
+      } catch (e) {
+        alert('匯入失敗，請確認貼上的清單完整');
+      }
+    });
+
     render();
   </script>
 </body>
