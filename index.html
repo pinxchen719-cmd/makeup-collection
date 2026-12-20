@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的化妝品與保養品收藏</title>
+  <style>
+    body { font-family: "Microsoft JhengHei", sans-serif; background: #f0f7ff; max-width: 640px; margin: 0 auto; padding: 24px; color: #2e4057; }
+    h1 { text-align: center; color: #3a7bd5; }
+    form { background: white; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 4px 16px rgba(58,123,213,.15); }
+    label { display: grid; gap: 4px; font-size: 14px; }
+    input, select { padding: 10px; border: 1px solid #bcd6f5; border-radius: 10px; font-size: 16px; box-sizing: border-box; width: 100%; }
+    button { background: #6aa8e0; color: white; border: none; padding: 12px; border-radius: 10px; font-size: 16px; cursor: pointer; }
+    button:hover { background: #3a7bd5; }
+    .filters { display: flex; gap: 8px; margin: 16px 0; }
+    .filters button { flex: 1; background: white; color: #3a7bd5; border: 1px solid #bcd6f5; }
+    .filters button.active { background: #3a7bd5; color: white; }
+    ul { list-style: none; padding: 0; display: grid; gap: 10px; }
+    li { background: white; border-radius: 12px; padding: 14px; display: flex; align-items: center; gap: 12px; box-shadow: 0 2px 8px rgba(58,123,213,.12); }
+    .swatch { width: 56px; height: 56px; border-radius: 50%; flex-shrink: 0; border: 2px solid white; box-shadow: 0 0 0 1px #bcd6f5; }
+    .photo { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; flex-shrink: 0; }
+    .tag { background: #e0efff; color: #3a7bd5; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+    .stars { color: #f5a623; }
+    .delete { margin-left: auto; background: none; color: #93a9c4; padding: 4px 8px; font-size: 14px; width: auto; }
+  </style>
+</head>
+<body>
+  <h1>💙 我的收藏</h1>
+  <h2>新增一件</h2>
+  <form id="addForm">
+    <label>大分類
+      <select id="type"><option>化妝品</option><option>保養品</option></select>
+    </label>
+    <label>細分類 <select id="category"></select></label>
+    <label>品牌 <input type="text" id="brand" placeholder="例如：rom&nd"></label>
+    <label>產品名 <input type="text" id="name" placeholder="例如：果汁唇釉"></label>
+    <label>色號 <input type="text" id="shade" placeholder="例如：#06 無花果"></label>
+    <label>質地
+      <select id="texture">
+        <option>霧面</option><option>光澤</option><option>緞面</option><option>珠光</option>
+        <option>亮片</option><option>水潤</option><option>奶油</option><option>粉狀</option>
+        <option>液態</option><option>膏狀</option><option>其他</option>
+      </select>
+    </label>
+    <label>顏色 <input type="color" id="color" value="#6aa8e0"></label>
+    <label>價錢 <input type="number" id="price" placeholder="例如：350"></label>
+    <label>評分
+      <select id="rating">
+        <option value="5">★★★★★ 超愛</option>
+        <option value="4">★★★★☆ 好用</option>
+        <option value="3" selected>★★★☆☆ 普通</option>
+        <option value="2">★★☆☆☆ 不太行</option>
+        <option value="1">★☆☆☆☆ 雷</option>
+      </select>
+    </label>
+    <label>照片 <input type="file" id="photo" accept="image/*"></label>
+    <button type="submit">加入收藏</button>
+  </form>
+
+  <h2>我的收藏</h2>
+  <div class="filters">
+    <button data-filter="全部" class="active">全部</button>
+    <button data-filter="化妝品">化妝品</button>
+    <button data-filter="保養品">保養品</button>
+  </div>
+  <input type="text" id="search" placeholder="搜尋品牌、產品、色號...">
+  <ul id="list"></ul>
+
+  <script>
+    const categories = {
+      '化妝品': ['唇彩','眼影','腮紅','粉底','遮瑕','眉毛','睫毛','刷具','工具','其他'],
+      '保養品': ['化妝水','精華液','乳液','乳霜','防曬','面膜','洗面乳','卸妝','眼霜','其他']
+    };
+    let items = JSON.parse(localStorage.getItem('makeup') || '[]');
+    let currentFilter = '全部';
+    const form = document.getElementById('addForm');
+    const list = document.getElementById('list');
+    const typeSelect = document.getElementById('type');
+    const categorySelect = document.getElementById('category');
+    const searchInput = document.getElementById('search');
+
+    function updateCategories() {
+      categorySelect.innerHTML = '';
+      categories[typeSelect.value].forEach(function(name) {
+        const option = document.createElement('option');
+        option.textContent = name;
+        categorySelect.appendChild(option);
+      });
+    }
+    typeSelect.addEventListener('change', updateCategories);
+    updateCategories();
+
+    function save() { localStorage.setItem('makeup', JSON.stringify(items)); }
+
+    function render() {
+      const keyword = searchInput.value.trim();
+      list.innerHTML = '';
+      items.forEach(function(item, index) {
+        if (currentFilter !== '全部' && item.type !== currentFilter) return;
+        const text = item.brand + item.name + item.shade + item.category;
+        if (keyword && !text.includes(keyword)) return;
+        const li = document.createElement('li');
+        li.innerHTML =
+          (item.photo ? '<img class="photo" src="' + item.photo + '">'
+                      : '<div class="swatch" style="background:' + item.color + '"></div>') +
+          '<div><strong>' + item.brand + ' ' + item.name + '</strong><br>' +
+          '<span class="tag">' + item.type + '</span> ' +
+          '<span class="tag">' + item.category + '</span> ' +
+          '<span class="tag">' + item.texture + '</span> ' + item.shade +
+          '<br><span class="stars">' + '★'.repeat(item.rating) + '☆'.repeat(5 - item.rating) + '</span>' +
+          (item.price ? '　NT$ ' + item.price : '') + '</div>' +
+          '<button class="delete" data-index="' + index + '">刪除</button>';
+        list.appendChild(li);
+      });
+    }
+
+    form.addEventListener('submit', function(event) {
+      event.preventDefault();
+      const item = {
+        type: typeSelect.value,
+        category: categorySelect.value,
+        brand: document.getElementById('brand').value,
+        name: document.getElementById('name').value,
+        shade: document.getElementById('shade').value,
+        texture: document.getElementById('texture').value,
+        color: document.getElementById('color').value,
+        price: document.getElementById('price').value,
+        rating: Number(document.getElementById('rating').value),
+        photo: ''
+      };
+      const duplicate = items.some(function(old) {
+        return old.type === item.type && old.category === item.category &&
+               old.texture === item.texture && old.shade === item.shade && item.shade !== '';
+      });
+      if (duplicate && !confirm('你好像已經有同分類、同質地、同色號的了，確定要再加嗎？')) return;
+      const file = document.getElementById('photo').files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function() {
+          item.photo = reader.result;
+          items.push(item); save(); render(); form.reset(); updateCategories();
+        };
+        reader.readAsDataURL(file);
+      } else {
+        items.push(item); save(); render(); form.reset(); updateCategories();
+      }
+    });
+
+    list.addEventListener('click', function(event) {
+      if (event.target.classList.contains('delete')) {
+        items.splice(event.target.dataset.index, 1);
+        save(); render();
+      }
+    });
+
+    document.querySelectorAll('.filters button').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.filters button').forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    searchInput.addEventListener('input', render);
+    render();
+  </script>
+</body>
+</html>
